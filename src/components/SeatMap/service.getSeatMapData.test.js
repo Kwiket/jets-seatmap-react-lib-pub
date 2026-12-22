@@ -847,3 +847,65 @@ describe('JetsSeatMapService getSeatMapData', () => {
     });
   });
 });
+
+describe('JetsSeatMapService seat features order', () => {
+  beforeEach(() => {
+    Utils.generateId = jest.fn().mockReturnValue(MOCK_UNIQUE_ID);
+  });
+
+  async function getFeatureKeys(seatFeatures, cabinClassData) {
+    const service = createSeatsMapService();
+    JetsSeatMapApiService.prototype.getPlaneFeatures = jest.fn().mockImplementation(() => ({
+      seatDetails: {
+        decks: [
+          createSeatDetailsDeck({
+            rows: [createSeatDetailsRow({ seats: [createSeatDetailsSeat({ features: seatFeatures })] })],
+          }),
+        ],
+      },
+      ...(cabinClassData ? { E: cabinClassData } : {}),
+    }));
+    jest.spyOn(service, 'setAvailabilityHandler').mockImplementation(content => content);
+    jest.spyOn(service, 'setPassengersHandler').mockImplementation(content => content);
+
+    const config = { lang: 'EN', units: 'metric' };
+    const fetched = await service.getPlaneFeatures({ name: 'mockFlight' }, config.lang, config.units);
+    const response = await service.processPlaneFeatures(fetched, null, null, config);
+
+    return response.content[0].rows[0].seats[0].features.map(feature => feature.key);
+  }
+
+  it('should show general features first, then pros, then cons', async () => {
+    const keys = await getFeatureKeys({
+      extraLegroom: '+',
+      noFloorStorage: '-',
+      trayTableInArmrest: '-',
+      nearLavatory: '-',
+      exitRow: '+',
+    });
+
+    expect(keys).toEqual(['extraLegroom', 'exitRow', 'nearLavatory', 'noFloorStorage', 'trayTableInArmrest']);
+  });
+
+  it('should keep cabin amenities and other general features before pros and cons', async () => {
+    const keys = await getFeatureKeys(
+      { nearGalley: '-', extraLegroom: '+', customText: 'Some text' },
+      { cabin: {}, entertainment: { exists: true, summary: 'mockEntertainment' } }
+    );
+
+    expect(keys).toEqual(['audioVideo', 'customText', 'extraLegroom', 'nearGalley']);
+  });
+
+  it('should keep the API order of features without a fixed place inside their group', async () => {
+    const keys = await getFeatureKeys({
+      noWindow: '-',
+      minibar: '+',
+      nearGalley: '-',
+      extraPrivacy: '+',
+      personalTvInArmrest: '-',
+      bassinet: '+',
+    });
+
+    expect(keys).toEqual(['bassinet', 'minibar', 'extraPrivacy', 'nearGalley', 'noWindow', 'personalTvInArmrest']);
+  });
+});
