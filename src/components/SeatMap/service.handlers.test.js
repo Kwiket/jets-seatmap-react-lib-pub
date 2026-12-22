@@ -778,4 +778,56 @@ describe('JetsSeatMapService handlers', () => {
       ]);
     });
   });
+
+  describe('seat label case', () => {
+    const createDeck = status => ({
+      rows: [createRow([{ type: ENTITY_TYPE_MAP.seat, number: '12A', status }])],
+    });
+
+    it.each(['12a', '12A'])('should select seat 12A for a passenger with seat label %s', seatLabel => {
+      const service = createSeatsMapService();
+      const passenger = createPassenger(seatLabel);
+
+      const [deck] = service.setPassengersHandler([createDeck(ENTITY_STATUS_MAP.available)], [passenger]);
+      const seat = deck.rows[0].seats[0];
+
+      expect(seat.status).toBe(ENTITY_STATUS_MAP.selected);
+      expect(seat.passenger).toBe(passenger);
+      expect(passenger.seat.seatLabel).toBe(seatLabel);
+    });
+
+    it('should clear the seat of a passenger with seat label 12a when seat 12A is unavailable', () => {
+      const service = createSeatsMapService();
+      const passenger = createPassenger('12a');
+
+      service.setPassengersHandler([createDeck(ENTITY_STATUS_MAP.unavailable)], [passenger]);
+
+      expect(passenger.seat).toBeNull();
+    });
+
+    it.each(['12a', '12A'])('should make seat 12A available for availability label %s', label => {
+      const service = createSeatsMapService();
+      const availability = [{ label, currency: '$', price: '9.99' }];
+
+      const [deck] = service.setAvailabilityHandler([createDeck()], availability);
+      const seat = deck.rows[0].seats[0];
+
+      expect(seat.status).toBe(ENTITY_STATUS_MAP.available);
+      expect(seat.price).toBe('$ 9.99');
+      expect(availability[0].label).toBe(label);
+    });
+
+    it('should keep seat 12A selected for passenger 12a with availability 12a', () => {
+      const service = createSeatsMapService();
+      const passenger = createPassenger('12a');
+
+      const content = service.setAvailabilityHandler([createDeck()], [{ label: '12a', currency: '$', price: '9.99' }]);
+      const [deck] = service.setPassengersHandler(content, [passenger]);
+      const seat = deck.rows[0].seats[0];
+
+      expect(seat.status).toBe(ENTITY_STATUS_MAP.selected);
+      expect(seat.passenger).toBe(passenger);
+      expect(passenger.seat).toEqual({ seatLabel: '12a' });
+    });
+  });
 });
