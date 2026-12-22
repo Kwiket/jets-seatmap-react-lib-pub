@@ -59,6 +59,13 @@ describe('JetsPlaneBody', () => {
     expect(screen.getByText('Custom Loading')).toBeVisible();
   });
 
+  it('should render the no data view when initialised without decks', () => {
+    setup();
+
+    expect(screen.queryByTestId('jets-not-init')).toBeNull();
+    expect(screen.getByText('Seat map is not found for the flight')).toBeVisible();
+  });
+
   it('does not emit data-deck-index on the deck wrapper when WCAG is off (zero-change)', () => {
     setup({
       props: ONE_DECK_PROPS,
