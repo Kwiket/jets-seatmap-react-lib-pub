@@ -242,6 +242,15 @@ describe('JetsSeatMapService', () => {
 
       expect(actualPassenger).toBeUndefined();
     });
+
+    it('should match the seat number in any case', () => {
+      const service = createSeatsMapService();
+
+      const expectedPassenger = createPassenger('12a');
+      const actualPassenger = service.findPassengerBySeatNumber([expectedPassenger], '12A');
+
+      expect(actualPassenger).toBe(expectedPassenger);
+    });
   });
 
   describe('getDeckIndexBySeatLabel', () => {

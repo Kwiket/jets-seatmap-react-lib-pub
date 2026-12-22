@@ -8,6 +8,12 @@ import { JetsSeatMapApiService } from './api';
 import { JetsContentPreparer } from '../../common/data-preparer';
 import { JetsDataHelper } from '../../common/data-helper';
 
+// seat labels match in any case: '12a' is seat 12A
+const isSameSeatLabel = (label, seatNumber) =>
+  label != null && label !== '' && seatNumber != null && seatNumber !== ''
+    ? label.toString().toUpperCase() === seatNumber.toString().toUpperCase()
+    : false;
+
 export class JetsSeatMapService {
   constructor(configuration) {
     const { apiUrl, apiAppId, apiKey, colorTheme, apiAuthorizationScheme, apiMetadata } = configuration;
@@ -87,7 +93,7 @@ export class JetsSeatMapService {
         const rows = deck.rows.map(row => {
           const seats = row.seats.map(seat => {
             const availableSeatData = availability.find(item => {
-              return item.label === seat.number;
+              return isSameSeatLabel(item.label, seat.number);
             });
             const currencySign =
               this._configuration.currencySign || availableSeatData?.currency || wildCardSeatData?.currency;
@@ -145,7 +151,7 @@ export class JetsSeatMapService {
     return content.map(deck => {
       const rows = deck.rows.map(row => {
         const seats = row.seats.map(seat => {
-          const found = passengers.find(passenger => seat.number && passenger?.seat?.seatLabel === seat.number);
+          const found = passengers.find(passenger => isSameSeatLabel(passenger?.seat?.seatLabel, seat.number));
 
           if (found && (seat.status === available || seat.status === selected)) {
             seat['status'] = selected;
@@ -228,7 +234,7 @@ export class JetsSeatMapService {
   };
 
   findPassengerBySeatNumber = (passengers, seatNumber) => {
-    return passengers.find(passenger => passenger.seat?.seatLabel === seatNumber);
+    return passengers.find(passenger => isSameSeatLabel(passenger.seat?.seatLabel, seatNumber));
   };
 
   /**
