@@ -14,6 +14,34 @@ import { Utils } from './utils';
 const SEAT_FEATURES_QUALITY_SIGNS = ['+', '-'];
 const SEAT_FEATURES_NO_RECLINE_KEYS = ['doNotRecline', 'limitedRecline', 'prereclinedSeat'];
 
+// Seat features listed here come first inside their group, in this order. Other features follow in the API order.
+const SEAT_FEATURES_ORDER = [
+  'audioVideo',
+  'powerOutlet',
+  'usbPort',
+  'wifiEnabled',
+  'bluetooth',
+  'extraLegroom',
+  'exitRow',
+  'bassinet',
+  'nearGalley',
+  'nearLavatory',
+  'nearStairs',
+  'noFloorStorage',
+  'noOverheadStorage',
+  'getColdByExit',
+  'misalignedWindow',
+  'wingInWindow',
+  'limitedRecline',
+  'trayTableInArmrest',
+  'restrictedLegroom',
+];
+
+const getSeatFeatureRank = key => {
+  const index = SEAT_FEATURES_ORDER.indexOf(key);
+  return index === -1 ? SEAT_FEATURES_ORDER.length : index;
+};
+
 const WIFI_SVG_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15.23 11"><title>wifi</title><path d="M6.62,9.91A1.08,1.08,0,1,0,7.7,8.82,1.08,1.08,0,0,0,6.62,9.91M7.7,7.64A2.24,2.24,0,0,1,9.84,9.26L11,8a3.76,3.76,0,0,0-6.65.09L5.54,9.32A2.25,2.25,0,0,1,7.7,7.64m0-3.06a5.25,5.25,0,0,1,4.37,2.35l1.08-1.15a6.75,6.75,0,0,0-11,.14L3.25,7A5.26,5.26,0,0,1,7.69,4.58m0-3a8.19,8.19,0,0,1,6.45,3.15l1.08-1.14A9.73,9.73,0,0,0,0,3.78L1.11,4.89A8.22,8.22,0,0,1,7.7,1.56" fill="#4f6f8f"/></svg>';
 
@@ -389,7 +417,10 @@ export class JetsContentPreparer {
     const seatFeaturesKeys = Object.keys(seat.features || {});
     const isSeatWithoutRecline = seatFeaturesKeys.some(key => SEAT_FEATURES_NO_RECLINE_KEYS.includes(key));
 
-    const features = { audioVideo, power, wifi, bluetooth, ...seat.features };
+    const sortedSeatFeatures = Object.entries(seat.features || {}).sort(
+      ([a], [b]) => getSeatFeatureRank(a) - getSeatFeatureRank(b)
+    );
+    const features = { audioVideo, power, wifi, bluetooth, ...Object.fromEntries(sortedSeatFeatures) };
     const measurements = {
       pitch: seatPitch || cabinSeatPitch,
       width: seatWidth || cabinSeatWidth,
@@ -413,6 +444,16 @@ export class JetsContentPreparer {
         }
       });
 
+    // Shown in groups: general features first, then pros (+), then cons (-).
+    const groups = { general: [], pros: [], cons: [] };
+    preparedFeatures.forEach(feature => {
+      const sign = features[feature.key];
+      if (sign === '+') groups.pros.push(feature);
+      else if (sign === '-') groups.cons.push(feature);
+      else groups.general.push(feature);
+    });
+    const groupedFeatures = [...groups.general, ...groups.pros, ...groups.cons];
+
     const preparedMeasurements = Object.entries(measurements).map(([key, value]) => {
       const localized = LOCALES_MAP[lang][key] || key;
       const icon = SEAT_MEASUREMENTS_ICONS[key] || '';
@@ -420,7 +461,7 @@ export class JetsContentPreparer {
       return { uniqId: Utils.generateId(), title: localized, icon, value, key };
     });
 
-    return { features: preparedFeatures, measurements: preparedMeasurements };
+    return { features: groupedFeatures, measurements: preparedMeasurements };
   };
 
   prepareSeatAdditionalProps = seat => {
