@@ -599,6 +599,8 @@ interface IInitialLayoutData {
 }
 ```
 
+When `error` is set, the seat map stops the loading state and shows the "Seat map is not found for the flight" message.
+
 &nbsp;
 
 ### <a name="layout_updated"></a> onLayoutUpdated
