@@ -391,7 +391,7 @@ export const JetsSeatMap = ({
 
     const data = service.setAvailabilityHandler(content, availability);
 
-    const providedSeatLabels = availability.map(({ label }) => label);
+    const providedSeatLabels = availability.map(({ label }) => label).filter(label => label !== '*');
     const existingSeatsInfo = service.compareWithDecksSeatsInfo(providedSeatLabels, data);
 
     setPassengers();

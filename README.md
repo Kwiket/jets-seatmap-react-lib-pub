@@ -754,6 +754,8 @@ interface IExistingSeatsLabelsInfo {
 }
 ```
 
+The wildcard `'*'` entry (if present) is excluded from both lists.
+
 &nbsp;
 
 ## Advanced: Overriding Components
