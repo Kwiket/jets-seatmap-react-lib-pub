@@ -92,10 +92,12 @@ export class JetsSeatMapService {
             const currencySign =
               this._configuration.currencySign || availableSeatData?.currency || wildCardSeatData?.currency;
             const priceValue = availableSeatData?.price || wildCardSeatData?.price || 0;
+            // without a currency the price text would read "undefined 0", so show no price
+            const priceText = currencySign ? `${currencySign} ${priceValue}` : null;
 
             if (availableSeatData) {
               seat['status'] = seat['status'] === selected ? selected : available;
-              seat['price'] = `${currencySign} ${priceValue}` || '';
+              seat['price'] = priceText;
               seat['priceValue'] = priceValue;
               seat['currency'] = currencySign;
               seat['passengerTypes'] =
@@ -112,16 +114,16 @@ export class JetsSeatMapService {
               );
             } else if (seat.type === ENTITY_TYPE_MAP.seat) {
               seat['status'] = wildCardSeatData ? available : unavailable;
-              seat['price'] = wildCardSeatData ? `${currencySign} ${priceValue}` : null;
+              seat['price'] = wildCardSeatData ? priceText : null;
               seat['priceValue'] = priceValue;
               seat['currency'] = currencySign;
               seat['passenger'] = null;
               seat['passengerTypes'] = wildCardSeatData?.onlyForPassengerType || DEFAULT_SEAT_PASSENGER_TYPES;
               seat['additionalProps'] = wildCardSeatData?.additionalProps || [];
-              seat['color'] = JetsDataHelper.validateColor(
-                wildCardSeatData?.color,
-                this._colorTheme.notAvailableSeatsColor
-              );
+              // a seat available through '*' without its own color keeps the seat color
+              seat['color'] = wildCardSeatData
+                ? JetsDataHelper.validateColor(wildCardSeatData.color, seat?.originalColor)
+                : this._colorTheme.notAvailableSeatsColor;
             }
 
             seat['additionalProps'] = this._preparer.prepareSeatAdditionalProps(seat);

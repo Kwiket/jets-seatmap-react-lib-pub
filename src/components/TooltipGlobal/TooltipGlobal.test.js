@@ -50,6 +50,12 @@ describe('JetsTooltipGlobal', () => {
       expect(screen.getByText(/\$1234/)).toBeInTheDocument();
     });
 
+    it('should show an empty price when the seat has no price', () => {
+      const { container } = setup({ data: { price: null } });
+      expect(container.querySelector('.jets-tooltip--header-price')).toBeEmptyDOMElement();
+      expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+    });
+
     it('should display the correct passenger label based on the passenger data', () => {
       setup();
       expect(screen.queryByText(/Dave Smith/)).not.toBeInTheDocument();
