@@ -416,7 +416,7 @@ The `full config` looks like this:
     deckSeparation: 0,
 
     floorColor: 'rgb(30,60,90)',            // color of decks floor
-    seatLabelColor: 'white',
+    seatLabelColor: 'white',                // color of the seat numbers
     seatStrokeColor: 'rgb(237, 237, 237)',
     seatStrokeWidth: 1,
     seatArmrestColor: '#cccccc',

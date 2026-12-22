@@ -171,6 +171,12 @@ export const JetsSeat = ({ data, colIndex, rowIndex, rowSeats }) => {
     zIndex: 100,
   };
 
+  // Passed as a CSS variable, not as `color`, so a host page rule on
+  // .jets-seat-number can still override it.
+  const seatNumberStyle = {
+    '--jets-seat-label-color': colorTheme.seatLabelColor,
+  };
+
   const updatePassengerStyle = () => {
     if (!$component.current) return;
 
@@ -227,7 +233,7 @@ export const JetsSeat = ({ data, colIndex, rowIndex, rowSeats }) => {
           {showSeatPriceLabel && (
             <SeatPriceLabel priceValue={priceValue} currency={currency} maxWidth={size.width} wcag={gridOn} />
           )}
-          <div className={`jets-seat-number ST-${seatIconType}`}>{`${number}`}</div>
+          <div className={`jets-seat-number ST-${seatIconType}`} style={seatNumberStyle}>{`${number}`}</div>
           <SeatIcon seatType={seatType} style={svgStyle} />
           {passenger && (
             <div className="jets-seat-passenger" style={passengerStyle}>

@@ -11,6 +11,7 @@ import {
   seatDataEmpty,
   seatDataIndex,
 } from './__fixtures__';
+import { THEME_SEAT_LABEL_COLOR } from '../../common/constants';
 import { JetsSeat } from './index';
 
 const setup = ({ data = {}, config = {}, params = {} } = {}) => ({
@@ -75,6 +76,47 @@ describe('JetsSeat', () => {
       });
 
       expect(screen.getByText(/1A/)).toHaveClass('ST-99');
+    });
+
+    describe('seat number color', () => {
+      const labelColorOf = element => element.style.getPropertyValue('--jets-seat-label-color');
+
+      it('should pass seatLabelColor to the seat number of an available seat', () => {
+        setup({ config: { colorTheme: { seatLabelColor: '#000000' } }, data: seatDataFirst() });
+
+        expect(labelColorOf(screen.getByText(/1A/))).toBe('#000000');
+      });
+
+      it('should pass seatLabelColor to the seat number of a selected seat', () => {
+        setup({
+          config: { colorTheme: { seatLabelColor: '#000000' } },
+          data: seatDataFirst({ status: 'selected' }),
+        });
+
+        expect(labelColorOf(screen.getByText(/1A/))).toBe('#000000');
+      });
+
+      it('should keep the seat number white with the default theme color', () => {
+        expect(THEME_SEAT_LABEL_COLOR).toBe('rgb(255,255,255)');
+
+        setup({ config: { colorTheme: { seatLabelColor: THEME_SEAT_LABEL_COLOR } }, data: seatDataFirst() });
+
+        expect(labelColorOf(screen.getByText(/1A/))).toBe('rgb(255,255,255)');
+      });
+
+      it('should let a host page rule on .jets-seat-number override the color', () => {
+        const hostStyle = document.createElement('style');
+        hostStyle.textContent = '.jets-seat-number { color: rgb(1, 2, 3); }';
+        document.head.appendChild(hostStyle);
+
+        setup({ config: { colorTheme: { seatLabelColor: '#000000' } }, data: seatDataFirst() });
+        const seatNumber = screen.getByText(/1A/);
+
+        expect(seatNumber.style.color).toBe('');
+        expect(window.getComputedStyle(seatNumber).color).toBe('rgb(1, 2, 3)');
+
+        hostStyle.remove();
+      });
     });
 
     it('should render with the correct offset', () => {
