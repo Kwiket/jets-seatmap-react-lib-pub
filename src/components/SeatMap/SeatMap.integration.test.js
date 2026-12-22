@@ -425,4 +425,26 @@ describe('JetsSeatMap', () => {
       { abbr: 'JD', id: '1', passengerColor: 'brown', passengerLabel: 'John Doe', readOnly: false, seat: null },
     ]);
   });
+
+  it('should show no price in the tooltip when the wildcard has no currency', async () => {
+    setup({
+      flight,
+      availability: [{ label: '*', color: '#8fb947' }],
+      passengers: [],
+      currentDeckIndex: 0,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/33A/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText(/33A/));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Select/)).toBeInTheDocument();
+    });
+
+    expect(document.querySelector('.jets-tooltip--header-price')).toBeEmptyDOMElement();
+    expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+  });
 });

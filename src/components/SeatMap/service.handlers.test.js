@@ -545,6 +545,106 @@ describe('JetsSeatMapService handlers', () => {
 
       expect(mockGenerateId).toHaveBeenCalledTimes(1);
     });
+
+    describe('wildcard color and price text', () => {
+      const createService = (options = {}) =>
+        new JetsSeatMapService({
+          apiUrl: 'apiUrl',
+          apiAppId: 'apiAppId',
+          apiKey: 'apiKey',
+          colorTheme: { notAvailableSeatsColor: 'pink' },
+          apiAuthorizationScheme: 'apiAuthorizationScheme',
+          ...options,
+        });
+
+      const createContent = () => [
+        {
+          rows: [
+            createRow([
+              { type: ENTITY_TYPE_MAP.seat, number: '40A', originalColor: '#5AB54C' },
+              { type: ENTITY_TYPE_MAP.seat, number: '40B', originalColor: '#4071B9' },
+            ]),
+          ],
+        },
+      ];
+
+      const getSeat = (content, number) => content[0].rows[0].seats.find(seat => seat.number === number);
+
+      it('should keep the seat color for a seat available only through a wildcard without color', () => {
+        const availability = [{ label: '*' }, { label: '40B', price: 70, currency: 'USD', color: 'red' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').status).toBe(ENTITY_STATUS_MAP.available);
+        expect(getSeat(response, '40A').color).toBe('#5AB54C');
+        expect(getSeat(response, '40B').color).toBe('red');
+      });
+
+      it('should keep the seat color when the wildcard color is not valid', () => {
+        const availability = [{ label: '*', color: 'not-a-color' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').color).toBe('#5AB54C');
+      });
+
+      it('should use the wildcard color when it is set', () => {
+        const availability = [{ label: '*', color: '#8fb947' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').color).toBe('#8fb947');
+      });
+
+      it('should use notAvailableSeatsColor for a seat that is not available', () => {
+        const availability = [{ label: '40B', price: 70, currency: 'USD' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').status).toBe(ENTITY_STATUS_MAP.unavailable);
+        expect(getSeat(response, '40A').color).toBe('pink');
+        expect(getSeat(response, '40A').price).toBeNull();
+      });
+
+      it('should show no price for a wildcard seat without currency', () => {
+        const availability = [{ label: '*', color: '#8fb947' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').price).toBeNull();
+        expect(getSeat(response, '40A').priceValue).toBe(0);
+      });
+
+      it('should show no price for a listed seat with a price but without currency', () => {
+        const availability = [{ label: '40B', price: 70 }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40B').status).toBe(ENTITY_STATUS_MAP.available);
+        expect(getSeat(response, '40B').price).toBeNull();
+        expect(getSeat(response, '40B').priceValue).toBe(70);
+      });
+
+      it('should show a zero price for a wildcard with currency but without price', () => {
+        const availability = [{ label: '*', currency: 'USD' }];
+
+        const response = createService().setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').price).toBe('USD 0');
+      });
+
+      it('should use currencySign from the config when availability has no currency', () => {
+        const availability = [
+          { label: '*', price: 15 },
+          { label: '40B', price: 70 },
+        ];
+
+        const response = createService({ currencySign: '$' }).setAvailabilityHandler(createContent(), availability);
+
+        expect(getSeat(response, '40A').price).toBe('$ 15');
+        expect(getSeat(response, '40B').price).toBe('$ 70');
+      });
+    });
   });
 
   describe('setPassengersHandler', () => {
