@@ -97,6 +97,7 @@ button.jets-seat {
 
 .jets-seat-r-nw > .jets-seat-passenger,
 .jets-seat-r-nw > .jets-seat-number,
+.jets-seat-r-nw > .jets-seat-cross,
 .jets-seat-r-nw > .jets-seat-price {
   transform: rotate(20deg);
 }
@@ -107,6 +108,7 @@ button.jets-seat {
 
 .jets-seat-r-nw45 > .jets-seat-passenger,
 .jets-seat-r-nw45 > .jets-seat-number,
+.jets-seat-r-nw45 > .jets-seat-cross,
 .jets-seat-r-nw45 > .jets-seat-price {
   transform: rotate(45deg);
 }
@@ -117,6 +119,7 @@ button.jets-seat {
 
 .jets-seat-r-ne > .jets-seat-passenger,
 .jets-seat-r-ne > .jets-seat-number,
+.jets-seat-r-ne > .jets-seat-cross,
 .jets-seat-r-ne > .jets-seat-price {
   transform: rotate(-20deg);
 }
@@ -127,6 +130,7 @@ button.jets-seat {
 
 .jets-seat-r-ne45 > .jets-seat-passenger,
 .jets-seat-r-ne45 > .jets-seat-number,
+.jets-seat-r-ne45 > .jets-seat-cross,
 .jets-seat-r-ne45 > .jets-seat-price {
   transform: rotate(-45deg);
 }
@@ -137,6 +141,7 @@ button.jets-seat {
 
 .jets-seat-r-s > .jets-seat-passenger,
 .jets-seat-r-s > .jets-seat-number,
+.jets-seat-r-s > .jets-seat-cross,
 .jets-seat-r-s > .jets-seat-price {
   transform: rotate(-180deg);
 }
@@ -147,6 +152,7 @@ button.jets-seat {
 
 .jets-seat-r-se > .jets-seat-passenger,
 .jets-seat-r-se > .jets-seat-number,
+.jets-seat-r-se > .jets-seat-cross,
 .jets-seat-r-se > .jets-seat-price {
   transform: rotate(-160deg);
 }
@@ -157,6 +163,7 @@ button.jets-seat {
 
 .jets-seat-r-sw > .jets-seat-passenger,
 .jets-seat-r-sw > .jets-seat-number,
+.jets-seat-r-sw > .jets-seat-cross,
 .jets-seat-r-sw > .jets-seat-price {
   transform: rotate(160deg);
 }
@@ -190,6 +197,27 @@ button.jets-seat {
   color: var(--jets-seat-label-color, #fff);
   text-align: center;
   z-index: 1;
+}
+
+/* Cross on an unavailable seat (colorTheme.seatUnavailableCrossColor).
+   Shown in place of the seat number, with the same ST-* position classes. */
+.jets-seat-cross {
+  position: absolute;
+  top: 18%;
+  font-size: 30px;
+  line-height: 0;
+  text-align: center;
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* `.jets-seat-map svg` stretches every svg to the seat size; the cross keeps its own size. */
+.jets-seat-map .jets-seat-cross svg,
+.jets-seat-cross svg {
+  display: inline;
+  width: 1.6em;
+  height: 1.6em;
 }
 
 .ST-5,
