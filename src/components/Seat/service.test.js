@@ -12,7 +12,7 @@ const CROSS = '#888888';
 
 const shapes = svg =>
   [...svg.matchAll(/<(path|rect|circle|ellipse|polygon|polyline|line)\b([^>]*?)\s*\/?>/g)].map(([, name, attrs]) => {
-    const attr = key => (attrs.match(new RegExp(`\\s${key}="([^"]*)"`)) || [])[1];
+    const attr = key => [...attrs.matchAll(/\s([\w-]+)="([^"]*)"/g)].find(([, attrName]) => attrName === key)?.[2];
     return { name, fill: attr('fill'), stroke: attr('stroke'), strokeWidth: attr('stroke-width'), d: attr('d') };
   });
 

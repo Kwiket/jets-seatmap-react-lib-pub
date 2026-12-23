@@ -77,13 +77,19 @@ const LIGHT_PART_STROKE_WIDTH = '1.2';
 const DARK_LINE_STROKE = 'rgb(147, 147, 147)';
 const SHAPE_TAG_REGEXP = /<(path|rect|circle|ellipse|polygon|polyline|line)\b([^>]*?)(\s*\/?)>/g;
 
+const SVG_ATTR_REGEXP = /(\s)([\w-]+)="([^"]*)"/g;
+
 const getSvgAttr = (attrs, name) => {
-  const match = attrs.match(new RegExp(`\\s${name}="([^"]*)"`));
-  return match ? match[1] : undefined;
+  for (const [, , attrName, attrValue] of attrs.matchAll(SVG_ATTR_REGEXP)) {
+    if (attrName === name) return attrValue;
+  }
+  return undefined;
 };
 
 const setSvgAttr = (attrs, name, value) =>
-  attrs.replace(new RegExp(`(\\s${name}=)"[^"]*"`), (match, prefix) => `${prefix}"${value}"`);
+  attrs.replace(SVG_ATTR_REGEXP, (match, space, attrName) =>
+    attrName === name ? `${space}${attrName}="${value}"` : match
+  );
 
 const firstClassTemplates = {
   getTemplate(seatType, style) {
