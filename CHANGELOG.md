@@ -5,6 +5,51 @@ file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project
 loosely adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.2.0]
+
+### Added
+
+- `colorTheme.customSeatColorClasses`: one seat color per cabin class
+  (`F`, `B`, `P`, `E`, `A`). It comes after the score color
+  (`customSeatColorRanges`) and before the seat color from the API;
+  availability colors still win over it.
+- `colorTheme.seatUnavailableCrossColor`: when set, unavailable seats are
+  drawn in `notAvailableSeatsColor` with a cross and an outline in this
+  color, in place of the seat number. Not set: no change.
+- `onSeatMapInited` now has `allCabins`: the cabin classes of the plane as
+  `{ code, title }[]`, in the order the rows show them.
+
+### Changed
+
+- A seat that gets no color from the score, the cabin class or the API is
+  now drawn in `#4CAF50`. Before, its fill was `undefined`. The same color
+  is the seat `color` / `originalColor` in event data.
+- Seat features in the tooltip are grouped by category: amenities and
+  general features first, then pros, then cons.
+
+### Fixed
+
+- `colorTheme.seatLabelColor` now colors the seat numbers (they were always
+  white).
+- Availability with a `*` entry without `color` no longer paints available
+  seats in `notAvailableSeatsColor`; they keep their own color.
+- A price without a currency is no longer shown as "undefined 0".
+- An API error shows the "Seat map is not found for the flight" view
+  instead of an endless loader. The `onSeatMapInited` error event is
+  unchanged.
+- `onAvailabilityApplied` no longer reports `*` as a missing seat.
+- Seat labels in passengers and availability match seats in any case
+  (`12a` is seat `12A`).
+- List view, "Price ascending": seats without a price (for example
+  unavailable seats) now come last, not first.
+
+### Docs
+
+- `README.md`: the new settings, the `allCabins` field and the full seat
+  color order.
+- `docs/ACR.md` 1.4.1: unavailable seats show a cross only with
+  `seatUnavailableCrossColor`; the old text said always.
+
 ## [3.1.2]
 
 ### Changed
