@@ -7,6 +7,7 @@ import {
   SEAT_MEASUREMENTS_ICONS,
   SEAT_SIZE_BY_TYPE,
   THEME_FUSELAGE_OUTLINE_WIDTH,
+  THEME_SEAT_AVAILABLE_COLOR,
 } from '../../common';
 
 export function createIconObject({ key, iconLookup, value, title }) {
@@ -170,6 +171,9 @@ export function createPreparedSeat(overrides = {}) {
   return {
     classCode: DEFAULT_CLASS_CODE,
     classType: 'Economy',
+    // the API seats in these tests have no color, so they get the default one
+    color: THEME_SEAT_AVAILABLE_COLOR,
+    originalColor: THEME_SEAT_AVAILABLE_COLOR,
     features: [],
     letter: DEFAULT_SEAT_LETTER,
     measurements: [

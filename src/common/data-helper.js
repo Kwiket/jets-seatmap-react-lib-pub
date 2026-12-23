@@ -246,9 +246,25 @@ export class JetsDataHelper {
     }
 
     merged.customSeatColorRanges = this._applyColorRangesConstraints(merged.customSeatColorRanges);
+    merged.customSeatColorClasses = this._applyColorClassesConstraints(merged.customSeatColorClasses);
 
     return merged;
   };
+
+  // keeps only the classes with a valid CSS color, keys in upper case
+  static _applyColorClassesConstraints(colorClasses) {
+    if (!colorClasses || typeof colorClasses !== 'object' || Array.isArray(colorClasses)) {
+      return {};
+    }
+
+    return Object.entries(colorClasses).reduce((acc, [classCode, color]) => {
+      if (typeof color === 'string' && this._isColor(color)) {
+        acc[classCode.toUpperCase()] = color;
+      }
+
+      return acc;
+    }, {});
+  }
 
   static _applyColorRangesConstraints(colorRanges) {
     if (!Array.isArray(colorRanges) || !colorRanges.length) {
@@ -308,6 +324,14 @@ export class JetsDataHelper {
     });
 
     return foundRange?.color || null;
+  }
+
+  static calculateSeatColorByClass(classCode, colorClasses) {
+    if (typeof classCode !== 'string' || !classCode || !colorClasses) {
+      return null;
+    }
+
+    return colorClasses[classCode.toUpperCase()] || null;
   }
 }
 

@@ -8,6 +8,7 @@ import {
   DEFAULT_DECK_TITLE_HEIGHT,
   DEFAULT_INDEX_ROW_HEIGHT,
   SEAT_SIZE_BY_TYPE,
+  THEME_SEAT_AVAILABLE_COLOR,
 } from './constants';
 import { Utils } from './utils';
 
@@ -361,8 +362,12 @@ export class JetsContentPreparer {
 
     const [seatWidthByRow, seatHeightByRow] = SEAT_SIZE_BY_TYPE[_rowSeatType];
     const [seatWidth, seatHeight] = SEAT_SIZE_BY_TYPE[seatType];
+    // seat color order: score range > cabin class color > seat color from the API > default color
     const seatColor =
-      JetsDataHelper.calculateSeatColorByScore(seat?.score, config.colorTheme?.customSeatColorRanges) || seat?.color;
+      JetsDataHelper.calculateSeatColorByScore(seat?.score, config.colorTheme?.customSeatColorRanges) ||
+      JetsDataHelper.calculateSeatColorByClass(classCode, config.colorTheme?.customSeatColorClasses) ||
+      seat?.color ||
+      THEME_SEAT_AVAILABLE_COLOR;
 
     return {
       uniqId: Utils.generateId(),

@@ -479,6 +479,13 @@ The `full config` looks like this:
         range: [8, 10]
       }
     ],
+
+    customSeatColorClasses: {                   // optional: one color for each cabin class
+      F: '#5b2da6',                             // First
+      B: '#7040cc',                             // Business
+      P: '#2f74d0',                             // Premium economy
+      E: '#27315f',                             // Economy
+    },
   },
 };
 
@@ -504,7 +511,23 @@ The seatmap supports dynamic seat coloring based on score values. When a seat ha
 - Scores outside 1-10 range are ignored
 - Overlapping ranges use the first matching range
 
-**Priority order:** Score-based color > Original seat color > Default color
+The seatmap can also color seats by cabin class. When `customSeatColorClasses` has a color for the class of a seat (`F`, `B`, `P` or `E`), the seat gets this color.
+
+**Behavior:**
+- The class code of the seat row is matched in any case (`b` and `B` are the same)
+- A class without a color, or with a color that is not a valid CSS color, falls back to the seat's original `color` property
+- A score-based color wins over the class color
+
+**Priority order** (the first step that gives a color wins):
+1. Seat is not available (`availability` is set, the seat is not in it and there is no `*` wildcard): `notAvailableSeatsColor`
+2. `color` of the seat's own entry in `availability`
+3. `color` of the `*` wildcard entry in `availability`
+4. Score-based color (`customSeatColorRanges`)
+5. Cabin class color (`customSeatColorClasses`)
+6. Original seat `color`
+7. Default color `#4CAF50`
+
+Steps 2 and 3 apply only to a valid CSS color. A selected seat keeps its color. The color from steps 4-7 is also the seat `color` and `originalColor` in the seat data passed to events.
 
 &nbsp;
 

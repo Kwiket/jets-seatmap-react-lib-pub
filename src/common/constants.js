@@ -293,6 +293,8 @@ export const THEME_SEAT_STROKE_WIDTH = 1;
 export const THEME_SEAT_STROKE_COLOR = 'rgb(237, 237, 237)';
 
 export const THEME_NOT_AVAILABLE_SEATS_COLOR = 'dimgrey';
+// color of a seat that gets no color from the score, the cabin class or the API
+export const THEME_SEAT_AVAILABLE_COLOR = '#4CAF50';
 
 export const THEME_BULK_BASE_COLOR = 'rgb(186, 199, 213)';
 export const THEME_BULK_CUT_COLOR = 'rgb(148, 168, 190)';
