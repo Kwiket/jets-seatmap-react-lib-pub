@@ -49,6 +49,9 @@ export const JetsSeat = ({ data, colIndex, rowIndex, rowSeats }) => {
   const { index, aisle } = ENTITY_TYPE_MAP;
   const componentClassNames = `jets-seat jets-${type} jets-${status} ${!!rotation ? `jets-seat-r-${rotation}` : ''}`;
   const showSeatPriceLabel = price && config?.visibleSeatPriceLabels;
+  const unavailableCrossColor = colorTheme?.seatUnavailableCrossColor;
+  const showUnavailableCross =
+    type === ENTITY_TYPE_MAP.seat && status === ENTITY_STATUS_MAP.unavailable && !!unavailableCrossColor;
 
   const gridOn = !!wcagFlags?.gridSemantics;
   const keyboardOn = !!wcagFlags?.keyboardNavigation;
@@ -171,6 +174,12 @@ export const JetsSeat = ({ data, colIndex, rowIndex, rowSeats }) => {
     zIndex: 100,
   };
 
+  // Passed as a CSS variable, not as `color`, so a host page rule on
+  // .jets-seat-number can still override it.
+  const seatNumberStyle = {
+    '--jets-seat-label-color': colorTheme.seatLabelColor,
+  };
+
   const updatePassengerStyle = () => {
     if (!$component.current) return;
 
@@ -227,8 +236,29 @@ export const JetsSeat = ({ data, colIndex, rowIndex, rowSeats }) => {
           {showSeatPriceLabel && (
             <SeatPriceLabel priceValue={priceValue} currency={currency} maxWidth={size.width} wcag={gridOn} />
           )}
-          <div className={`jets-seat-number ST-${seatIconType}`}>{`${number}`}</div>
-          <SeatIcon seatType={seatType} style={svgStyle} />
+          {/* With the cross the number is hidden from view only: screen readers still read it. */}
+          <div
+            className={`jets-seat-number ST-${seatIconType}${showUnavailableCross ? ' jets-visually-hidden' : ''}`}
+            style={seatNumberStyle}
+          >{`${number}`}</div>
+          <SeatIcon
+            seatType={seatType}
+            style={svgStyle}
+            unavailableStyle={showUnavailableCross ? { fillColor: color, crossColor: unavailableCrossColor } : null}
+          />
+          {showUnavailableCross && (
+            <div
+              className={`jets-seat-cross ST-${seatIconType}`}
+              style={{ color: unavailableCrossColor }}
+              aria-hidden="true"
+              data-testid="jets-seat-cross"
+            >
+              <svg viewBox="0 0 100 100" width="1.6em" height="1.6em">
+                <line x1="22" y1="22" x2="78" y2="78" stroke="currentColor" strokeWidth="9" strokeLinecap="round" />
+                <line x1="78" y1="22" x2="22" y2="78" stroke="currentColor" strokeWidth="9" strokeLinecap="round" />
+              </svg>
+            </div>
+          )}
           {passenger && (
             <div className="jets-seat-passenger" style={passengerStyle}>
               <div style={{ transform: params?.isHorizontal && !params?.rightToLeft ? 'rotate(180deg)' : '' }}>

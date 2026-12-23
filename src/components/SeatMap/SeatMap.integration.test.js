@@ -425,4 +425,65 @@ describe('JetsSeatMap', () => {
       { abbr: 'JD', id: '1', passengerColor: 'brown', passengerLabel: 'John Doe', readOnly: false, seat: null },
     ]);
   });
+
+  it('should show no price in the tooltip when the wildcard has no currency', async () => {
+    setup({
+      flight,
+      availability: [{ label: '*', color: '#8fb947' }],
+      passengers: [],
+      currentDeckIndex: 0,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/33A/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText(/33A/));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Select/)).toBeInTheDocument();
+    });
+
+    expect(document.querySelector('.jets-tooltip--header-price')).toBeEmptyDOMElement();
+    expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'should list only missing seats, not the wildcard',
+      [{ label: '*' }, { label: '33A' }, { label: '99Z' }],
+      ['33A'],
+      ['99Z'],
+    ],
+    ['should list no seats when only the wildcard is given', [{ label: '*' }], [], []],
+  ])('%s in onAvailabilityApplied', async (_, availability, existingSeatLabels, nonExistingSeatLabels) => {
+    const onAvailabilityApplied = jest.fn();
+
+    const { rerender } = setup({
+      flight,
+      availability: null,
+      passengers: [],
+      currentDeckIndex: 0,
+      onAvailabilityApplied,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/33A/)).toBeInTheDocument();
+    });
+
+    rerender(
+      <JetsSeatMap
+        flight={flight}
+        availability={availability}
+        passengers={[]}
+        currentDeckIndex={0}
+        config={CONFIG_MOCK}
+        onAvailabilityApplied={onAvailabilityApplied}
+      />
+    );
+
+    await waitFor(() => {
+      expect(onAvailabilityApplied).toHaveBeenLastCalledWith({ existingSeatLabels, nonExistingSeatLabels });
+    });
+  });
 });

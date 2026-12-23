@@ -201,6 +201,60 @@ describe('JetsSeatMap', () => {
         expect(mockProcessPlaneFeatures).not.toHaveBeenCalled();
       });
     });
+
+    it('should show the no data view instead of the loader if an error occurred when getting seat map data', async () => {
+      const mockOnSeatMapInited = jest.fn();
+      JetsSeatMapService.prototype.getPlaneFeatures = jest.fn().mockRejectedValue(new Error('An error occurred'));
+
+      setup({
+        flight: flightDetails(),
+        availability: null,
+        passengers: null,
+        currentDeckIndex: 0,
+        onSeatMapInited: mockOnSeatMapInited,
+      });
+
+      expect(screen.getByTestId('jets-not-init')).toBeInTheDocument();
+
+      await waitFor(() => {
+        expect(screen.getByText('Seat map is not found for the flight')).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('jets-not-init')).not.toBeInTheDocument();
+      expect(mockOnSeatMapInited).toHaveBeenCalledWith(expect.objectContaining({ error: 'An error occurred' }));
+    });
+
+    it('should show the loader again while a new flight loads after an error', async () => {
+      JetsSeatMapService.prototype.getPlaneFeatures = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('An error occurred'))
+        .mockReturnValueOnce(new Promise(() => {}));
+
+      const { rerender } = setup({
+        flight: flightDetails(),
+        availability: null,
+        passengers: null,
+        currentDeckIndex: 0,
+        onSeatMapInited: jest.fn(),
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Seat map is not found for the flight')).toBeInTheDocument();
+      });
+
+      rerender(
+        <JetsSeatMap
+          flight={{ ...flightDetails(), id: 'another-flight' }}
+          config={configData()}
+          currentDeckIndex={0}
+          onSeatMapInited={jest.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('jets-not-init')).toBeInTheDocument();
+      });
+      expect(screen.queryByText('Seat map is not found for the flight')).not.toBeInTheDocument();
+    });
   });
 
   describe('when the seat map is passed valid config and params', () => {

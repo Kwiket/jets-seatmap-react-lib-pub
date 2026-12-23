@@ -325,6 +325,11 @@ export const JetsSeatMap = ({
     let isMounted = true;
 
     if (flight?.id) {
+      // No seat map on screen yet (first load or a retry after an error): show the loader while loading.
+      if (!content?.length) {
+        setSeatMapInited(false);
+      }
+
       service
         .getPlaneFeatures(flight, configuration.lang, configuration.units)
         .then(planeFeatures => {
@@ -332,6 +337,8 @@ export const JetsSeatMap = ({
         })
         .catch(err => {
           if (isMounted) {
+            // Stop the loader: with no decks loaded, the "no data" view is shown instead.
+            setSeatMapInited(true);
             onSeatMapInited({
               heightInPx: undefined,
               widthInPx: undefined,
@@ -368,6 +375,7 @@ export const JetsSeatMap = ({
             availabilityData: data?.availabilityData,
             media: data?.media,
             plane: data?.plane,
+            allCabins: data?.allCabins,
           });
           hasReceivedFirstParams.current = false;
         }
@@ -384,7 +392,7 @@ export const JetsSeatMap = ({
 
     const data = service.setAvailabilityHandler(content, availability);
 
-    const providedSeatLabels = availability.map(({ label }) => label);
+    const providedSeatLabels = availability.map(({ label }) => label).filter(label => label !== '*');
     const existingSeatsInfo = service.compareWithDecksSeatsInfo(providedSeatLabels, data);
 
     setPassengers();
@@ -881,7 +889,12 @@ export const JetsSeatMap = ({
             // content-driven, so it is left to flow). `maxWidth: 100%` keeps a
             // wide configured width from forcing horizontal page scroll on a
             // narrow viewport (the 'auto' mode use case).
-            width: effectiveView === 'list' ? configuration.width : configuration.horizontal ? params?.scaledTotalDecksHeight : configuration.width,
+            width:
+              effectiveView === 'list'
+                ? configuration.width
+                : configuration.horizontal
+                ? params?.scaledTotalDecksHeight
+                : configuration.width,
             maxWidth: effectiveView === 'list' ? '100%' : undefined,
             height:
               effectiveView === 'list'

@@ -203,4 +203,93 @@ describe('JetsSeatMap', () => {
       });
     });
   });
+
+  describe('onSeatMapInited', () => {
+    const twoDecksResponseFixture = () => [
+      {
+        ...cabinItem({ id: '1111' }),
+        seatDetails: seatDetails({
+          decks: [
+            deck({
+              rows: [
+                row({ classCode: 'F', number: 1, topOffset: 0, seats: [seat({ number: '1A' })] }),
+                row({ classCode: 'B', number: 2, topOffset: 200, seats: [seat({ number: '2A' })] }),
+                row({ classCode: 'B', number: 3, topOffset: 400, seats: [seat({ number: '3A' })] }),
+                row({ classCode: 'E', number: 4, topOffset: 600, seats: [seat({ number: '4A' })] }),
+              ],
+            }),
+            deck({
+              level: 2,
+              rows: [
+                row({ classCode: 'E', number: 5, topOffset: 0, seats: [seat({ number: '5A' })] }),
+                row({ classCode: 'P', number: 6, topOffset: 200, seats: [seat({ number: '6A' })] }),
+              ],
+            }),
+          ],
+        }),
+      },
+    ];
+
+    it('should send all cabins of the plane, in order, with the titles shown on the map', async () => {
+      const onSeatMapInited = jest.fn();
+      mockPostData.mockImplementation(twoDecksResponseFixture);
+
+      setup({ flight: flightDetails(), currentDeckIndex: 0, onSeatMapInited });
+
+      await waitFor(() => expect(onSeatMapInited).toHaveBeenCalledTimes(1));
+
+      const data = onSeatMapInited.mock.calls[0][0];
+      expect(data.allCabins).toEqual([
+        { code: 'F', title: 'First' },
+        { code: 'B', title: 'Business' },
+        { code: 'E', title: 'Economy' },
+        { code: 'P', title: 'Premium' },
+      ]);
+      expect(data.decksCount).toBe(2);
+      expect(data).toEqual(
+        expect.objectContaining({
+          heightInPx: expect.any(Number),
+          widthInPx: expect.any(Number),
+          scaleFactor: expect.any(Number),
+          currentDeckIndex: 0,
+          plane: expect.any(Object),
+        })
+      );
+      expect(data).not.toHaveProperty('error');
+    });
+
+    it('should use the localized titles when no custom titles are set', async () => {
+      const onSeatMapInited = jest.fn();
+      mockPostData.mockImplementation(twoDecksResponseFixture);
+
+      setup({
+        flight: flightDetails(),
+        currentDeckIndex: 0,
+        configOverrides: { customCabinTitles: undefined, lang: 'DE' },
+        onSeatMapInited,
+      });
+
+      await waitFor(() => expect(onSeatMapInited).toHaveBeenCalledTimes(1));
+
+      expect(onSeatMapInited.mock.calls[0][0].allCabins).toEqual([
+        { code: 'F', title: 'Erste Klasse' },
+        { code: 'B', title: 'Business-Klasse' },
+        { code: 'E', title: 'Economy-Klasse' },
+        { code: 'P', title: 'Premiumklasse' },
+      ]);
+    });
+
+    it('should not send cabins when the seat map fails to load', async () => {
+      const onSeatMapInited = jest.fn();
+      mockPostData.mockImplementation(() => [{ id: '1111', error: 'no seat map' }]);
+
+      setup({ flight: flightDetails(), currentDeckIndex: 0, onSeatMapInited });
+
+      await waitFor(() => expect(onSeatMapInited).toHaveBeenCalledTimes(1));
+
+      const data = onSeatMapInited.mock.calls[0][0];
+      expect(data.error).toBe('no seat map');
+      expect(data).not.toHaveProperty('allCabins');
+    });
+  });
 });

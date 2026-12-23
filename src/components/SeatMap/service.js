@@ -3,10 +3,17 @@ import {
   ENTITY_TYPE_MAP,
   JetsLocalStorageService,
   DEFAULT_SEAT_PASSENGER_TYPES,
+  LOCALES_MAP,
 } from '../../common';
 import { JetsSeatMapApiService } from './api';
 import { JetsContentPreparer } from '../../common/data-preparer';
 import { JetsDataHelper } from '../../common/data-helper';
+
+// seat labels match in any case: '12a' is seat 12A
+const isSameSeatLabel = (label, seatNumber) =>
+  label != null && label !== '' && seatNumber != null && seatNumber !== ''
+    ? label.toString().toUpperCase() === seatNumber.toString().toUpperCase()
+    : false;
 
 export class JetsSeatMapService {
   constructor(configuration) {
@@ -39,7 +46,26 @@ export class JetsSeatMapService {
       availabilityData: planeFeatures?.availabilityData,
       media: planeFeatures?.media,
       plane: planeFeatures?.plane,
+      allCabins: this.getAllCabins(content, config),
     };
+  };
+
+  // All cabin classes of the plane, in the order they appear (deck by deck, front to back).
+  // The title is the one shown on the seat map: a custom title, else the localized one, else the code.
+  getAllCabins = (content, config) => {
+    const locale = LOCALES_MAP[config?.lang] || {};
+    const customTitles = config?.customCabinTitles || {};
+    const cabins = new Map();
+
+    for (const deck of content || []) {
+      for (const row of deck?.rows || []) {
+        const code = row?.classCode?.toString().toUpperCase();
+        if (!code || cabins.has(code)) continue;
+        cabins.set(code, customTitles[code] || locale[code] || code);
+      }
+    }
+
+    return Array.from(cabins, ([code, title]) => ({ code, title }));
   };
 
   selectSeatHandler = (content, seat, passengersList) => {
@@ -87,15 +113,17 @@ export class JetsSeatMapService {
         const rows = deck.rows.map(row => {
           const seats = row.seats.map(seat => {
             const availableSeatData = availability.find(item => {
-              return item.label === seat.number;
+              return isSameSeatLabel(item.label, seat.number);
             });
             const currencySign =
               this._configuration.currencySign || availableSeatData?.currency || wildCardSeatData?.currency;
             const priceValue = availableSeatData?.price || wildCardSeatData?.price || 0;
+            // without a currency the price text would read "undefined 0", so show no price
+            const priceText = currencySign ? `${currencySign} ${priceValue}` : null;
 
             if (availableSeatData) {
               seat['status'] = seat['status'] === selected ? selected : available;
-              seat['price'] = `${currencySign} ${priceValue}` || '';
+              seat['price'] = priceText;
               seat['priceValue'] = priceValue;
               seat['currency'] = currencySign;
               seat['passengerTypes'] =
@@ -112,16 +140,16 @@ export class JetsSeatMapService {
               );
             } else if (seat.type === ENTITY_TYPE_MAP.seat) {
               seat['status'] = wildCardSeatData ? available : unavailable;
-              seat['price'] = wildCardSeatData ? `${currencySign} ${priceValue}` : null;
+              seat['price'] = wildCardSeatData ? priceText : null;
               seat['priceValue'] = priceValue;
               seat['currency'] = currencySign;
               seat['passenger'] = null;
               seat['passengerTypes'] = wildCardSeatData?.onlyForPassengerType || DEFAULT_SEAT_PASSENGER_TYPES;
               seat['additionalProps'] = wildCardSeatData?.additionalProps || [];
-              seat['color'] = JetsDataHelper.validateColor(
-                wildCardSeatData?.color,
-                this._colorTheme.notAvailableSeatsColor
-              );
+              // a seat available through '*' without its own color keeps the seat color
+              seat['color'] = wildCardSeatData
+                ? JetsDataHelper.validateColor(wildCardSeatData.color, seat?.originalColor)
+                : this._colorTheme.notAvailableSeatsColor;
             }
 
             seat['additionalProps'] = this._preparer.prepareSeatAdditionalProps(seat);
@@ -143,7 +171,7 @@ export class JetsSeatMapService {
     return content.map(deck => {
       const rows = deck.rows.map(row => {
         const seats = row.seats.map(seat => {
-          const found = passengers.find(passenger => seat.number && passenger?.seat?.seatLabel === seat.number);
+          const found = passengers.find(passenger => isSameSeatLabel(passenger?.seat?.seatLabel, seat.number));
 
           if (found && (seat.status === available || seat.status === selected)) {
             seat['status'] = selected;
@@ -226,7 +254,7 @@ export class JetsSeatMapService {
   };
 
   findPassengerBySeatNumber = (passengers, seatNumber) => {
-    return passengers.find(passenger => passenger.seat?.seatLabel === seatNumber);
+    return passengers.find(passenger => isSameSeatLabel(passenger.seat?.seatLabel, seatNumber));
   };
 
   /**

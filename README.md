@@ -416,11 +416,12 @@ The `full config` looks like this:
     deckSeparation: 0,
 
     floorColor: 'rgb(30,60,90)',            // color of decks floor
-    seatLabelColor: 'white',
+    seatLabelColor: 'white',                // color of the seat numbers
     seatStrokeColor: 'rgb(237, 237, 237)',
     seatStrokeWidth: 1,
     seatArmrestColor: '#cccccc',
     notAvailableSeatsColor: 'lightgray',    // fill color for seats that are not available, applied when seat `availability` has been set
+    seatUnavailableCrossColor: '#888888',   // optional: draws a cross in this color on unavailable seats (instead of the seat number) and draws the whole seat in `notAvailableSeatsColor` with an outline in this color; not set = no cross
 
     bulkBaseColor : 'dimgrey',              // colors for bulks 
     bulkCutColor : 'lightgrey',
@@ -478,6 +479,13 @@ The `full config` looks like this:
         range: [8, 10]
       }
     ],
+
+    customSeatColorClasses: {                   // optional: one color for each cabin class
+      F: '#5b2da6',                             // First
+      B: '#7040cc',                             // Business
+      P: '#2f74d0',                             // Premium economy
+      E: '#27315f',                             // Economy
+    },
   },
 };
 
@@ -503,7 +511,23 @@ The seatmap supports dynamic seat coloring based on score values. When a seat ha
 - Scores outside 1-10 range are ignored
 - Overlapping ranges use the first matching range
 
-**Priority order:** Score-based color > Original seat color > Default color
+The seatmap can also color seats by cabin class. When `customSeatColorClasses` has a color for the class of a seat (`F`, `B`, `P` or `E`), the seat gets this color.
+
+**Behavior:**
+- The class code of the seat row is matched in any case (`b` and `B` are the same)
+- A class without a color, or with a color that is not a valid CSS color, falls back to the seat's original `color` property
+- A score-based color wins over the class color
+
+**Priority order** (the first step that gives a color wins):
+1. Seat is not available (`availability` is set, the seat is not in it and there is no `*` wildcard): `notAvailableSeatsColor`
+2. `color` of the seat's own entry in `availability`
+3. `color` of the `*` wildcard entry in `availability`
+4. Score-based color (`customSeatColorRanges`)
+5. Cabin class color (`customSeatColorClasses`)
+6. Original seat `color`
+7. Default color `#4CAF50`
+
+Steps 2 and 3 apply only to a valid CSS color. A selected seat keeps its color. The color from steps 4-7 is also the seat `color` and `originalColor` in the seat data passed to events.
 
 &nbsp;
 
@@ -595,9 +619,12 @@ interface IInitialLayoutData {
   widthInPx: number;            // outer width of the plane. CAUTION: if "horizontal" flag is set - height and width are swapped around to reflect that
   media: IMediaData;            // contains media data for the aircraft cabin
   plane: IPlaneData;            // contains plane data for the aircraft cabin
+  allCabins: { code: string; title: string }[]; // all cabin classes of the plane in order of appearance; title as shown on the seat map ("customCabinTitles" or the default title)
   error: string;                // error message if not possible to build a seat map
 }
 ```
+
+When `error` is set, the seat map stops the loading state and shows the "Seat map is not found for the flight" message.
 
 &nbsp;
 
@@ -751,6 +778,8 @@ interface IExistingSeatsLabelsInfo {
   nonExistingSeatLabels: string[];
 }
 ```
+
+The wildcard `'*'` entry (if present) is excluded from both lists.
 
 &nbsp;
 
