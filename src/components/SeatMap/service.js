@@ -3,6 +3,7 @@ import {
   ENTITY_TYPE_MAP,
   JetsLocalStorageService,
   DEFAULT_SEAT_PASSENGER_TYPES,
+  LOCALES_MAP,
 } from '../../common';
 import { JetsSeatMapApiService } from './api';
 import { JetsContentPreparer } from '../../common/data-preparer';
@@ -45,7 +46,26 @@ export class JetsSeatMapService {
       availabilityData: planeFeatures?.availabilityData,
       media: planeFeatures?.media,
       plane: planeFeatures?.plane,
+      allCabins: this.getAllCabins(content, config),
     };
+  };
+
+  // All cabin classes of the plane, in the order they appear (deck by deck, front to back).
+  // The title is the one shown on the seat map: a custom title, else the localized one, else the code.
+  getAllCabins = (content, config) => {
+    const locale = LOCALES_MAP[config?.lang] || {};
+    const customTitles = config?.customCabinTitles || {};
+    const cabins = new Map();
+
+    for (const deck of content || []) {
+      for (const row of deck?.rows || []) {
+        const code = row?.classCode?.toString().toUpperCase();
+        if (!code || cabins.has(code)) continue;
+        cabins.set(code, customTitles[code] || locale[code] || code);
+      }
+    }
+
+    return Array.from(cabins, ([code, title]) => ({ code, title }));
   };
 
   selectSeatHandler = (content, seat, passengersList) => {

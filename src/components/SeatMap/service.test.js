@@ -31,6 +31,52 @@ export function createPassenger(seatNumber, passengerLabel = null) {
 }
 
 describe('JetsSeatMapService', () => {
+  describe('getAllCabins', () => {
+    const service = createSeatsMapService();
+    const deckWithRows = (...classCodes) => ({ rows: classCodes.map(classCode => ({ classCode })) });
+
+    it('should list each cabin once, in the order of the rows over all decks', () => {
+      const content = [deckWithRows('F', 'B', 'B', 'E', 'E'), deckWithRows('E', 'P', 'B')];
+
+      expect(service.getAllCabins(content, { lang: 'EN' })).toEqual([
+        { code: 'F', title: 'First class' },
+        { code: 'B', title: 'Business class' },
+        { code: 'E', title: 'Economy class' },
+        { code: 'P', title: 'Premium class' },
+      ]);
+    });
+
+    it('should use a custom title first, then the localized one', () => {
+      const content = [deckWithRows('B', 'E')];
+      const config = { lang: 'DE', customCabinTitles: { B: 'Business Plus' } };
+
+      expect(service.getAllCabins(content, config)).toEqual([
+        { code: 'B', title: 'Business Plus' },
+        { code: 'E', title: 'Economy-Klasse' },
+      ]);
+    });
+
+    it('should use the code in capitals, and the code as title when it has no label', () => {
+      const content = [deckWithRows('e', 'X')];
+
+      expect(service.getAllCabins(content, { lang: 'EN' })).toEqual([
+        { code: 'E', title: 'Economy class' },
+        { code: 'X', title: 'X' },
+      ]);
+    });
+
+    it('should skip rows without a cabin code', () => {
+      const content = [{ rows: [{}, { classCode: '' }, { classCode: 'E' }] }];
+
+      expect(service.getAllCabins(content, { lang: 'EN' })).toEqual([{ code: 'E', title: 'Economy class' }]);
+    });
+
+    it('should return an empty list when there are no decks', () => {
+      expect(service.getAllCabins([], { lang: 'EN' })).toEqual([]);
+      expect(service.getAllCabins(undefined, { lang: 'EN' })).toEqual([]);
+    });
+  });
+
   describe('calculateTooltipData', () => {
     it.each([
       [
