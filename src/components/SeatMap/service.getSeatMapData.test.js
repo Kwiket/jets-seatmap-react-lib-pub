@@ -80,6 +80,7 @@ describe('JetsSeatMapService getSeatMapData', () => {
             }),
             exits: [],
             bulks: [],
+            allCabins: [],
           },
         },
       ],
@@ -87,7 +88,7 @@ describe('JetsSeatMapService getSeatMapData', () => {
         'should return empty object if no response from API',
         {
           planeFeatures: null,
-          expectedResponse: {},
+          expectedResponse: { allCabins: [] },
         },
       ],
       [
@@ -241,6 +242,10 @@ describe('JetsSeatMapService getSeatMapData', () => {
             },
           },
           expectedResponse: createExpectedResponse({
+            allCabins: [
+              { code: 'E', title: 'Economy class' },
+              { code: 'B', title: 'Business class' },
+            ],
             content: [
               createPreparedDeck({
                 rows: [
@@ -301,6 +306,10 @@ describe('JetsSeatMapService getSeatMapData', () => {
             },
           },
           expectedResponse: createExpectedResponse({
+            allCabins: [
+              { code: 'E', title: 'Economy class' },
+              { code: 'B', title: 'Business class' },
+            ],
             bulks: [[], []],
             content: [
               createPreparedDeck({
@@ -619,6 +628,7 @@ describe('JetsSeatMapService getSeatMapData', () => {
           exits: expectedResponse.exits,
           params: expectedResponse.params,
           availabilityData: planeFeatures?.availabilityData,
+          allCabins: expectedResponse.allCabins,
         });
 
         expect(mockGetPlaneFeatures).toHaveBeenCalledTimes(1);

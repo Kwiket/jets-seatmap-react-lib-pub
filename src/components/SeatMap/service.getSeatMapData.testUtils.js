@@ -113,12 +113,19 @@ export function createSeatDetailsSeat(overrides = {}) {
   };
 }
 
-export function createExpectedResponse({ content, params = createParams(), exits = [[]], bulks = [[]] }) {
+export function createExpectedResponse({
+  content,
+  params = createParams(),
+  exits = [[]],
+  bulks = [[]],
+  allCabins = [{ code: DEFAULT_CLASS_CODE, title: 'Economy class' }],
+}) {
   return {
     content,
     params,
     exits,
     bulks,
+    allCabins,
   };
 }
 

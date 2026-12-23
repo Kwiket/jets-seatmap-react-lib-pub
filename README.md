@@ -595,6 +595,7 @@ interface IInitialLayoutData {
   widthInPx: number;            // outer width of the plane. CAUTION: if "horizontal" flag is set - height and width are swapped around to reflect that
   media: IMediaData;            // contains media data for the aircraft cabin
   plane: IPlaneData;            // contains plane data for the aircraft cabin
+  allCabins: { code: string; title: string }[]; // all cabin classes of the plane in order of appearance; title as shown on the seat map ("customCabinTitles" or the default title)
   error: string;                // error message if not possible to build a seat map
 }
 ```

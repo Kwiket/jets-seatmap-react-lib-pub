@@ -375,6 +375,7 @@ export const JetsSeatMap = ({
             availabilityData: data?.availabilityData,
             media: data?.media,
             plane: data?.plane,
+            allCabins: data?.allCabins,
           });
           hasReceivedFirstParams.current = false;
         }
