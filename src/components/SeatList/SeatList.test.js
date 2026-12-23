@@ -2,6 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 
 import { MockJetsContextProvider } from '../../__mocks__/MockJetsContext';
 import { seatDataPremium, seatDataEconomy, seatDataAisle } from '../Seat/__fixtures__';
+import { JetsSeatMapService } from '../SeatMap/service';
 import { JetsSeatList } from './index';
 
 const row = (overrides = {}) => ({
@@ -109,7 +110,11 @@ describe('JetsSeatList', () => {
 
   it('shows the price on the action button for a paid seat', () => {
     const content = [
-      deck({ rows: [row({ seats: [seatDataPremium({ number: '33A', status: 'available', price: '€ 25', priceValue: 25 })] })] }),
+      deck({
+        rows: [
+          row({ seats: [seatDataPremium({ number: '33A', status: 'available', price: '€ 25', priceValue: 25 })] }),
+        ],
+      }),
     ];
 
     setup({ content, events: { isSeatSelectDisabled: () => false } });
@@ -120,7 +125,9 @@ describe('JetsSeatList', () => {
 
   it('shows a plain "Select" button for a free (unpriced) seat', () => {
     const content = [
-      deck({ rows: [row({ seats: [seatDataPremium({ number: '33A', status: 'available', price: '€ 0', priceValue: 0 })] })] }),
+      deck({
+        rows: [row({ seats: [seatDataPremium({ number: '33A', status: 'available', price: '€ 0', priceValue: 0 })] })],
+      }),
     ];
 
     setup({ content, events: { isSeatSelectDisabled: () => false } });
@@ -144,7 +151,10 @@ describe('JetsSeatList', () => {
   it('renders a deck filter for a multi-deck aircraft and filters rows by deck', () => {
     const content = [
       deck({ uniqId: '_deck1', rows: [row({ seats: [seatDataPremium({ number: '33A' })] })] }),
-      deck({ uniqId: '_deck2', rows: [row({ uniqId: '_row50', number: 50, seats: [seatDataEconomy({ number: '50A' })] })] }),
+      deck({
+        uniqId: '_deck2',
+        rows: [row({ uniqId: '_row50', number: 50, seats: [seatDataEconomy({ number: '50A' })] })],
+      }),
     ];
 
     setup({ content });
@@ -230,5 +240,54 @@ describe('JetsSeatList', () => {
     const secondSeatIndex = cells.indexOf('33A');
     expect(firstSeatIndex).toBeGreaterThan(-1);
     expect(secondSeatIndex).toBeGreaterThan(firstSeatIndex);
+  });
+
+  describe('price sort with seats that have no price', () => {
+    // Seats go through the real availability handler, so unavailable seats
+    // get the same shape as in the app (no price text, priceValue 0).
+    const contentWithAvailability = (availability, config = {}) => {
+      const seats = ['33A', '33B', '33C', '33D', '33E'].map(number =>
+        seatDataPremium({ number, id: `seat${number}`, uniqId: `_seat${number}` })
+      );
+      const service = new JetsSeatMapService({ colorTheme: {}, ...config });
+      return service.setAvailabilityHandler([deck({ rows: [row({ seats })] })], availability);
+    };
+
+    const availability = [
+      { label: '33B', price: 30, currency: 'EUR' },
+      { label: '33D', price: 10, currency: 'EUR' },
+      { label: '33E', price: 0, currency: 'EUR' },
+    ];
+
+    const seatOrder = (content, sortKey) => {
+      setup({ content });
+      fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: sortKey } });
+      return screen
+        .getAllByRole('row')
+        .slice(1)
+        .map(tr => within(tr).getAllByRole('cell')[1].textContent);
+    };
+
+    it('puts the cheapest available seat first and unavailable seats last in ascending order', () => {
+      expect(seatOrder(contentWithAvailability(availability), 'priceAsc')).toEqual(['33E', '33D', '33B', '33A', '33C']);
+    });
+
+    it('puts unavailable seats first, then the most expensive seat, in descending order', () => {
+      expect(seatOrder(contentWithAvailability(availability), 'priceDesc')).toEqual([
+        '33A',
+        '33C',
+        '33B',
+        '33D',
+        '33E',
+      ]);
+    });
+
+    it('sorts an available seat that shows no price (no currency) with the seats without a price', () => {
+      const content = contentWithAvailability([
+        { label: '33B', price: 30, currency: 'EUR' },
+        { label: '33D', price: 10 },
+      ]);
+      expect(seatOrder(content, 'priceAsc')).toEqual(['33B', '33A', '33C', '33D', '33E']);
+    });
   });
 });

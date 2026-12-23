@@ -136,6 +136,9 @@ const priceKey = seat => {
   // in descending order — a consistent UX regardless of sort direction.
   // `seat.price` is the pre-formatted display string (e.g. 'EUR 20'); the
   // numeric value used for comparisons lives in `seat.priceValue`.
+  // A seat with no price text (an unavailable seat, or no currency) counts
+  // as missing: its `priceValue` is 0 and would sort as the cheapest.
+  if (seat.price == null) return Number.POSITIVE_INFINITY;
   const p = seat.priceValue;
   return typeof p === 'number' ? p : Number.POSITIVE_INFINITY;
 };
