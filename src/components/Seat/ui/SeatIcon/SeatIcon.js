@@ -3,8 +3,11 @@ import DOMPurify from 'dompurify';
 
 import { seatTemplateService } from '../../service';
 
-export const SeatIcon = ({ seatType, style }) => {
-  const sanitizedSeatIcon = DOMPurify.sanitize(seatTemplateService.getSeatIcon(seatType, style));
+export const SeatIcon = ({ seatType, style, unavailableStyle }) => {
+  const seatIcon = unavailableStyle
+    ? seatTemplateService.getUnavailableSeatIcon(seatType, unavailableStyle)
+    : seatTemplateService.getSeatIcon(seatType, style);
+  const sanitizedSeatIcon = DOMPurify.sanitize(seatIcon);
   return (
     <div
       className="jets-seat-svg"

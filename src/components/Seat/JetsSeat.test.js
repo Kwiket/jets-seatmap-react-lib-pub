@@ -1,4 +1,7 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { render, screen } from '@testing-library/react';
+import DOMPurify from 'dompurify';
 
 import { MockJetsContextProvider } from '../../__mocks__/MockJetsContext';
 
@@ -12,7 +15,8 @@ import {
   seatDataIndex,
 } from './__fixtures__';
 import { THEME_SEAT_LABEL_COLOR } from '../../common/constants';
-import { JetsSeat } from './index';
+import { CONFIG_MOCK } from '../Demo/constants';
+import { JetsSeat, seatTemplateService } from './index';
 
 const setup = ({ data = {}, config = {}, params = {} } = {}) => ({
   ...render(
@@ -484,6 +488,134 @@ describe('JetsSeat', () => {
       expect(screen.getByText(/DS/)).not.toHaveStyle({
         transform: 'rotate(180deg)',
       });
+    });
+  });
+  describe('when colorTheme.seatUnavailableCrossColor is set', () => {
+    const CROSS = 'rgb(136, 136, 136)';
+    const NOT_AVAILABLE = 'rgb(224, 224, 224)';
+    const crossConfig = (config = {}) => ({
+      ...config,
+      colorTheme: { seatUnavailableCrossColor: CROSS, notAvailableSeatsColor: NOT_AVAILABLE, ...config.colorTheme },
+    });
+    const unavailableSeat = (overrides = {}) =>
+      seatDataEconomy({ status: 'unavailable', color: NOT_AVAILABLE, number: '30C', ...overrides });
+
+    it('draws a cross in that color on an unavailable seat', () => {
+      setup({ config: crossConfig(), data: unavailableSeat() });
+
+      const cross = screen.getByTestId('jets-seat-cross');
+
+      expect(cross).toHaveClass('jets-seat-cross', `ST-${unavailableSeat().seatIconType}`);
+      expect(cross).toHaveAttribute('aria-hidden', 'true');
+      expect(cross).toHaveStyle({ color: CROSS });
+      expect(cross.querySelectorAll('line')).toHaveLength(2);
+    });
+
+    it('hides the seat number from view but keeps it for screen readers', () => {
+      setup({ config: crossConfig(), data: unavailableSeat() });
+
+      const number = screen.getByText('30C');
+
+      expect(number).toHaveClass('jets-seat-number', 'jets-visually-hidden');
+      expect(screen.getByTestId('jets-seat')).toHaveTextContent('30C');
+    });
+
+    it('keeps the number and "unavailable" in the accessible name of the seat', () => {
+      render(
+        <MockJetsContextProvider config={crossConfig()} wcagFlags={{ gridSemantics: true }}>
+          <JetsSeat data={unavailableSeat()} />
+        </MockJetsContextProvider>
+      );
+
+      const seat = screen.getByTestId('jets-seat');
+
+      expect(seat.getAttribute('aria-label')).toMatch(/30C/);
+      expect(seat.getAttribute('aria-label')).toMatch(/unavailable/i);
+      expect(seat).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByTestId('jets-seat-cross')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('draws the seat icon in one color with outlines in the cross color', () => {
+      const data = unavailableSeat();
+      const { container } = setup({ config: crossConfig(), data });
+
+      const expected = seatTemplateService.getUnavailableSeatIcon(data.seatType, {
+        fillColor: NOT_AVAILABLE,
+        crossColor: CROSS,
+      });
+      const holder = document.createElement('div');
+      holder.innerHTML = DOMPurify.sanitize(expected);
+
+      expect(container.querySelector('.jets-seat-svg').innerHTML).toBe(holder.innerHTML);
+      expect(container.querySelector('.jets-seat-svg').innerHTML).not.toContain('rgb(235, 235, 235)');
+    });
+
+    it.each(['n', 'nw', 'nw45', 'ne', 'ne45', 's', 'se', 'sw'])('draws the cross on a turned seat (%s)', rotation => {
+      setup({ config: crossConfig(), data: unavailableSeat({ rotation }) });
+
+      expect(screen.getByTestId('jets-seat')).toHaveClass(`jets-seat-r-${rotation}`);
+      expect(screen.getByTestId('jets-seat-cross')).toBeInTheDocument();
+    });
+
+    it('turns the cross back on turned seats like the seat number', () => {
+      const css = readFileSync(join(__dirname, 'JetsSeat.css'), 'utf8');
+      const rotations = [...css.matchAll(/\.jets-seat-r-([a-z0-9]+) > \.jets-seat-number/g)].map(match => match[1]);
+
+      expect(rotations).toHaveLength(7);
+      rotations.forEach(rotation => {
+        expect(css).toContain(
+          `.jets-seat-r-${rotation} > .jets-seat-number,\n.jets-seat-r-${rotation} > .jets-seat-cross,`
+        );
+      });
+    });
+
+    it('draws the cross in the horizontal view', () => {
+      setup({ config: crossConfig({ horizontal: true }), data: unavailableSeat() });
+
+      expect(screen.getByTestId('jets-seat-cross')).toBeInTheDocument();
+      expect(screen.getByText('30C')).toHaveClass('jets-visually-hidden');
+    });
+
+    it.each(['available', 'selected'])('does not change a %s seat', status => {
+      const data = seatDataEconomy({ status, number: '30C' });
+      const withCross = setup({ config: crossConfig(), data });
+      const withCrossHtml = withCross.container.innerHTML;
+      withCross.unmount();
+
+      const { container } = setup({ config: { colorTheme: { notAvailableSeatsColor: NOT_AVAILABLE } }, data });
+
+      expect(screen.queryByTestId('jets-seat-cross')).not.toBeInTheDocument();
+      expect(container.innerHTML).toBe(withCrossHtml);
+    });
+
+    it('does not draw a cross on an aisle', () => {
+      setup({ config: crossConfig(), data: seatDataAisle({ status: 'unavailable' }) });
+
+      expect(screen.queryByTestId('jets-seat-cross')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('when colorTheme.seatUnavailableCrossColor is not set', () => {
+    it('draws an unavailable seat as before: number shown, regular icon, no cross', () => {
+      const data = seatDataEconomy({ status: 'unavailable', color: 'dimgrey', number: '30C' });
+      const { container } = setup({ data });
+
+      expect(screen.queryByTestId('jets-seat-cross')).not.toBeInTheDocument();
+      expect(screen.getByText('30C')).toHaveClass('jets-seat-number');
+      expect(screen.getByText('30C')).not.toHaveClass('jets-visually-hidden');
+      expect(screen.getByText('30C').className).toBe(`jets-seat-number ST-${data.seatIconType}`);
+
+      const holder = document.createElement('div');
+      holder.innerHTML = DOMPurify.sanitize(
+        seatTemplateService.getSeatIcon(data.seatType, {
+          strokeColor: CONFIG_MOCK.colorTheme.seatStrokeColor,
+          armrestColor: CONFIG_MOCK.colorTheme.seatArmrestColor,
+          fillColor: 'dimgrey',
+          strokeWidth: CONFIG_MOCK.colorTheme.seatStrokeWidth,
+        })
+      );
+
+      expect(container.querySelector('.jets-seat-svg').innerHTML).toBe(holder.innerHTML);
     });
   });
 });

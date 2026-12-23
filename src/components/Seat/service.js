@@ -22,7 +22,68 @@ export const seatTemplateService = {
 
     return genericTemplates.getTemplate(seatType, style);
   },
+
+  /**
+   * Seat icon for an unavailable seat when `colorTheme.seatUnavailableCrossColor` is set:
+   * every colored part of the seat gets `fillColor`, and every outline gets `crossColor`.
+   * White parts and the dark lines of the icon keep their colors.
+   * The regular templates stay unchanged: the regular icon is drawn first, then recolored.
+   */
+  getUnavailableSeatIcon(seatClassType, { fillColor, crossColor }) {
+    const svg = this.getSeatIcon(seatClassType, {
+      fillColor,
+      strokeColor: crossColor,
+      strokeWidth: UNAVAILABLE_STROKE_WIDTH,
+      armrestColor: ARMREST_MARKER,
+    });
+
+    if (!svg) return svg;
+
+    return svg.replace(SHAPE_TAG_REGEXP, (tag, name, attrs, end) => {
+      const fill = getSvgAttr(attrs, 'fill');
+      const stroke = getSvgAttr(attrs, 'stroke');
+      let result = attrs;
+
+      if (GREY_PART_FILLS.includes(fill) || fill === ARMREST_MARKER) {
+        result = setSvgAttr(result, 'fill', fillColor);
+      }
+
+      // The outline of a colored part; plain dark lines (no fill) keep their color.
+      if (stroke === LIGHT_PART_STROKE || (stroke === DARK_LINE_STROKE && fill !== 'none')) {
+        result = setSvgAttr(result, 'stroke', crossColor);
+      }
+
+      if (getSvgAttr(result, 'stroke-width') === LIGHT_PART_STROKE_WIDTH) {
+        result = setSvgAttr(result, 'stroke-width', UNAVAILABLE_STROKE_WIDTH);
+      }
+
+      // Seat shells and armrest blocks have no outline in the regular icon; they get one here.
+      if (stroke === undefined && (fill === SHELL_FILL || (fill === ARMREST_MARKER && name === 'rect'))) {
+        result = `${result} stroke="${crossColor}" stroke-width="${UNAVAILABLE_STROKE_WIDTH}"`;
+      }
+
+      return `<${name}${result}${end}>`;
+    });
+  },
 };
+
+const UNAVAILABLE_STROKE_WIDTH = 1.5;
+// A placeholder armrest color, so the armrests can be found in the drawn icon.
+const ARMREST_MARKER = 'jets-armrest-marker';
+const SHELL_FILL = 'rgb(235, 235, 235)';
+const GREY_PART_FILLS = ['rgb(169, 169, 169)', 'rgb(184, 184, 184)', 'rgb(147, 147, 147)', SHELL_FILL];
+const LIGHT_PART_STROKE = 'rgb(235, 235, 235)';
+const LIGHT_PART_STROKE_WIDTH = '1.2';
+const DARK_LINE_STROKE = 'rgb(147, 147, 147)';
+const SHAPE_TAG_REGEXP = /<(path|rect|circle|ellipse|polygon|polyline|line)\b([^>]*?)(\s*\/?)>/g;
+
+const getSvgAttr = (attrs, name) => {
+  const match = attrs.match(new RegExp(`\\s${name}="([^"]*)"`));
+  return match ? match[1] : undefined;
+};
+
+const setSvgAttr = (attrs, name, value) =>
+  attrs.replace(new RegExp(`(\\s${name}=)"[^"]*"`), (match, prefix) => `${prefix}"${value}"`);
 
 const firstClassTemplates = {
   getTemplate(seatType, style) {

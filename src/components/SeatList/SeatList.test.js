@@ -108,6 +108,30 @@ describe('JetsSeatList', () => {
     expect(button).toBeDisabled();
   });
 
+  it('looks the same with colorTheme.seatUnavailableCrossColor set', () => {
+    const content = [
+      deck({
+        rows: [
+          row({
+            seats: [
+              seatDataPremium({ number: '33A', status: 'unavailable' }),
+              seatDataPremium({ number: '33B', status: 'available' }),
+            ],
+          }),
+        ],
+      }),
+    ];
+
+    const withoutCross = setup({ content });
+    const html = withoutCross.container.innerHTML;
+    withoutCross.unmount();
+
+    const { container } = setup({ content, config: { colorTheme: { seatUnavailableCrossColor: '#888888' } } });
+
+    expect(container.innerHTML).toBe(html);
+    expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+  });
+
   it('shows the price on the action button for a paid seat', () => {
     const content = [
       deck({

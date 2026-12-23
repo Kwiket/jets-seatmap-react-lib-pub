@@ -421,6 +421,7 @@ The `full config` looks like this:
     seatStrokeWidth: 1,
     seatArmrestColor: '#cccccc',
     notAvailableSeatsColor: 'lightgray',    // fill color for seats that are not available, applied when seat `availability` has been set
+    seatUnavailableCrossColor: '#888888',   // optional: draws a cross in this color on unavailable seats (instead of the seat number) and draws the whole seat in `notAvailableSeatsColor` with an outline in this color; not set = no cross
 
     bulkBaseColor : 'dimgrey',              // colors for bulks 
     bulkCutColor : 'lightgrey',
